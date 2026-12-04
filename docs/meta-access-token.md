@@ -75,6 +75,7 @@ You only analyse *other* profiles with this token, but Meta requires your own pr
 | *Token is missing these permissions: …* | Add the listed permissions in the Explorer and generate a new token. |
 | *Token can see your Page but no Instagram account is linked* | Link Instagram to the Page: Page settings → Linked accounts → Instagram. |
 | *Token can't see any Facebook Page* | Generate a new token and tick your Page and Instagram account in Meta's dialog. If the Page is in a Business portfolio, add `business_management`. |
+| *Couldn't reach Meta (graph.facebook.com)* | An ad blocker or privacy feature is blocking Facebook's domain: Brave Shields, uBlock Origin, Privacy Badger, Firefox strict tracking protection, Facebook Container, Safari content blockers, or a VPN/DNS filter. Allow `graph.facebook.com` for the site, or try a private window or another browser. |
 | *Rate limit was hit* | Wait a few minutes. Analysing many profiles at 200 posts each uses more calls. |
 | *Check that the Instagram account ID is correct* | Use **Find it for me** — it's the Instagram account ID, not your Facebook Page ID. |
 

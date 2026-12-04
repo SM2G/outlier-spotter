@@ -1,5 +1,5 @@
 // Talks to Meta's Graph API straight from the browser.
-// The token is only ever sent to graph.facebook.com.
+// The token is only ever sent to graph.facebook.com, in the Authorization header.
 
 export const GRAPH_VERSION = "v25.0";
 const GRAPH = `https://graph.facebook.com/${GRAPH_VERSION}`;
@@ -26,6 +26,8 @@ function hintFor(err) {
   if (code === 10 || code === 200 || (code >= 200 && code < 300))
     return "The token is missing a permission. It needs instagram_basic, instagram_manage_insights and pages_read_engagement.";
   if ([4, 17, 32, 613, 80002].includes(code)) return "Meta's rate limit was hit. Wait a few minutes and try again.";
+  if (code === 100 && /nonexisting field/i.test(err.message || ""))
+    return "The ID in step 1 isn't an Instagram account ID. It's probably your Facebook Page or user ID. Clear it, press “Find it for me”, then “Save & connect”.";
   if (code === 100) return "Meta rejected the request. Check that the Instagram account ID is correct.";
   return null;
 }
@@ -33,14 +35,24 @@ function hintFor(err) {
 async function graphGet(path, params, token, { signal } = {}) {
   const url = new URL(`${GRAPH}/${path}`);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
-  url.searchParams.set("access_token", token);
-
+  // The token goes in a header, never in the URL, so it can't leak into console errors, logs or history.
   let res;
   try {
-    res = await fetch(url, { signal });
+    res = await fetch(url, {
+      signal,
+      headers: { Authorization: `Bearer ${token}` },
+      referrerPolicy: "no-referrer",
+      cache: "no-store",
+    });
   } catch (e) {
     if (e.name === "AbortError") throw e;
-    throw new GraphError("Couldn't reach Meta. Check your internet connection.");
+    throw new GraphError(
+      navigator.onLine === false
+        ? "You're offline. Check your internet connection."
+        : "Couldn't reach Meta (graph.facebook.com). Something in your browser or network is blocking it, usually an ad blocker " +
+          "or privacy feature (Brave Shields, uBlock Origin, Privacy Badger, Firefox strict tracking protection, Facebook Container, " +
+          "Safari content blockers) or a VPN/DNS filter. Allow graph.facebook.com for this site, or try another browser.",
+    );
   }
   let body;
   try {
@@ -61,6 +73,11 @@ async function graphGet(path, params, token, { signal } = {}) {
 /** Checks the token + account ID pair with one cheap call. Returns the account's username. */
 export async function verifyKeys(token, igUserId) {
   const body = await graphGet(igUserId, { fields: "username" }, token);
+  // A Facebook Page also has a username, so also check that this ID can use business_discovery,
+  // which only Instagram accounts can.
+  if (body.username) {
+    await graphGet(igUserId, { fields: `business_discovery.username(${body.username}){id}` }, token);
+  }
   return body.username || null;
 }
 
@@ -95,7 +112,8 @@ export async function findInstagramAccounts(token) {
   }
 
   const pagesBody = await graphGet("me/accounts", { fields: IG_FIELDS, limit: "100" }, token);
-  const pages = pagesBody.data || [];
+  const pages = [...(pagesBody.data || [])];
+  const businesses = [];
   const found = new Map(toAccounts(pages).map((a) => [a.id, a]));
 
   // Which permissions were actually granted tells us why nothing came back.
@@ -114,7 +132,10 @@ export async function findInstagramAccounts(token) {
         token,
       );
       for (const b of biz.data || []) {
-        for (const a of toAccounts([...(b.owned_pages?.data || []), ...(b.client_pages?.data || [])])) found.set(a.id, a);
+        const bizPages = [...(b.owned_pages?.data || []), ...(b.client_pages?.data || [])];
+        pages.push(...bizPages.filter((p) => !pages.some((q) => q.name === p.name)));
+        businesses.push(b.name);
+        for (const a of toAccounts(bizPages)) found.set(a.id, a);
       }
     } catch { /* fall through to the diagnosis */ }
   }
@@ -131,16 +152,20 @@ export async function findInstagramAccounts(token) {
     const many = pages.length > 1;
     diagnosis =
       `The token can see your Page${many ? "s" : ""} (${names}) but no Instagram Business/Creator account is linked to ${many ? "them" : "it"}. ` +
-      "Link your Instagram account to the Page (Page settings → Linked accounts → Instagram), then try again.";
+      "Link your Instagram account to the Page (Page settings → Linked accounts → Instagram), and make sure it's a Business or " +
+      "Creator account, then try again. Linking only in Accounts Centre isn't enough.";
   } else if (!granted.includes("business_management")) {
     diagnosis =
       "The token can't see any Facebook Page. Either your Page wasn't ticked when you generated the token, or it belongs to a " +
       "Business portfolio. Generate a new token, tick your Page and Instagram account in Meta's dialog, and if your Page is in a " +
       "Business portfolio also add the business_management permission.";
   } else {
+    const where = businesses.length
+      ? `It can see your Business portfolio${businesses.length > 1 ? "s" : ""} (${businesses.slice(0, 3).join(", ")}) but no Page in ${businesses.length > 1 ? "them" : "it"}.`
+      : "It can't see any Business portfolio either.";
     diagnosis =
-      "The token can't see a Page with a linked Instagram account, even through your Business portfolios. Generate a new token and " +
-      "make sure your Page and Instagram account are both ticked in Meta's dialog.";
+      `The token can't see any Facebook Page. ${where} Check that you're an admin of the Page with full control, then generate a ` +
+      "new token and tick the Page and your Instagram account in Meta's dialog (use “Edit previous settings” if Meta skips that step).";
   }
   return { accounts: [], diagnosis };
 }
