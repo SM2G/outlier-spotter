@@ -156,17 +156,11 @@ function initKeys() {
     setStatus(status, "Asking Meta for your Instagram accounts…");
     picker.hidden = true;
     try {
-      const accounts = await findInstagramAccounts(token);
-      if (!accounts.length) {
-        return setStatus(
-          status,
-          "No Instagram Business/Creator account is linked to the Pages this token can see. Check the Page link and the pages_show_list permission.",
-          "error",
-        );
-      }
+      const { accounts, diagnosis } = await findInstagramAccounts(token);
+      if (!accounts.length) return setStatus(status, diagnosis, "error");
       if (accounts.length === 1) {
         $("ig-id").value = accounts[0].id;
-        return setStatus(status, `Found @${accounts[0].username || accounts[0].pageName}. Press Save.`, "ok");
+        return setStatus(status, `Found @${accounts[0].username || accounts[0].pageName}. Press Save & connect.`, "ok");
       }
       picker.replaceChildren(Object.assign(document.createElement("span"), { textContent: "Pick an account:" }));
       for (const a of accounts) {
@@ -177,7 +171,7 @@ function initKeys() {
         b.addEventListener("click", () => {
           $("ig-id").value = a.id;
           picker.hidden = true;
-          setStatus(status, `Selected ${b.textContent}. Press Save.`, "ok");
+          setStatus(status, `Selected ${b.textContent}. Press Save & connect.`, "ok");
         });
         picker.append(b);
       }
@@ -192,7 +186,10 @@ function initKeys() {
 /* ---------- Analysis ---------- */
 
 function errorText(e) {
-  if (e instanceof GraphError) return e.hint ? `${e.hint} (Meta said: ${e.message})` : e.message;
+  if (e instanceof GraphError) {
+    if (!e.hint) return e.message;
+    return e.code !== undefined ? `${e.hint} (Meta said: ${e.message})` : e.hint;
+  }
   return e?.message || "Something went wrong.";
 }
 

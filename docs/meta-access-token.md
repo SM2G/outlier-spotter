@@ -31,9 +31,9 @@ You only analyse *other* profiles with this token, but Meta requires your own pr
    - `instagram_manage_insights`
    - `pages_read_engagement`
    - `pages_show_list` (lets the tool find your account ID)
-   - `ads_read` — only if your Page is managed through Business Manager
+   - `business_management` and `ads_read` — only if your Page belongs to a Business portfolio (Business Manager)
 
-5. **Click *Generate Access Token*** and approve access to your Page and Instagram account. Copy the token.
+5. **Click *Generate Access Token***. In Meta's dialog, **tick your Facebook Page and your Instagram account**; if you skip them, *Find it for me* can't find your account ID. Copy the token: it should start with `EAA`. A token starting with `IG` comes from the Instagram Login setup and won't work.
 
 6. **Get your Instagram account ID.** Easiest: paste the token into Outlier Spotter and press **Find it for me**. Or run this in the Explorer:
    ```
@@ -71,7 +71,10 @@ You only analyse *other* profiles with this token, but Meta requires your own pr
 | *Access token is invalid or has expired* | Generate a new token (steps 3–5), extend it (step 7) and paste it in. |
 | *Profile wasn't found, or isn't a Business/Creator account* | Check the spelling. Personal accounts can't be analysed. |
 | *Token is missing a permission* | Re-generate the token with all permissions from step 4. |
-| *No Instagram Business/Creator account is linked…* | Link your Instagram account to your Facebook Page, and include `pages_show_list`. |
+| *This is an Instagram Login token* | Your app uses the Instagram Login setup. Add the Facebook Login setup (step 2) and generate the token in the Graph API Explorer. |
+| *Token is missing these permissions: …* | Add the listed permissions in the Explorer and generate a new token. |
+| *Token can see your Page but no Instagram account is linked* | Link Instagram to the Page: Page settings → Linked accounts → Instagram. |
+| *Token can't see any Facebook Page* | Generate a new token and tick your Page and Instagram account in Meta's dialog. If the Page is in a Business portfolio, add `business_management`. |
 | *Rate limit was hit* | Wait a few minutes. Analysing many profiles at 200 posts each uses more calls. |
 | *Check that the Instagram account ID is correct* | Use **Find it for me** — it's the Instagram account ID, not your Facebook Page ID. |
 

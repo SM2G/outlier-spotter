@@ -157,7 +157,7 @@
         </li>
         <li>
           <h3>Create an app</h3>
-          <p><em>My Apps → Create App.</em> Choose the Instagram use case (or the <strong>Business</strong> type), then the Instagram setup <strong>with Facebook Login</strong>.</p>
+          <p><em>My Apps → Create App.</em> Choose the Instagram use case (or the <strong>Business</strong> type), then the Instagram setup <strong>with Facebook Login</strong>. The “Instagram Login” setup gives tokens starting with <code>IG</code>, which won't work here.</p>
         </li>
         <li>
           <h3>Open the Graph API Explorer</h3>
@@ -169,11 +169,11 @@
             <code id="copy-perms">instagram_basic, instagram_manage_insights, pages_read_engagement, pages_show_list</code>
             <button type="button" class="btn btn-ghost btn-small" data-copy="copy-perms">Copy</button>
           </div>
-          <p class="muted">Add <code>ads_read</code> too if your Page is managed in Business Manager.</p>
+          <p class="muted">If your Page belongs to a <strong>Business portfolio</strong>, also add <code>business_management</code> and <code>ads_read</code>.</p>
         </li>
         <li>
           <h3>Generate the token</h3>
-          <p>Click <strong>Generate Access Token</strong> and approve your Page and Instagram account.</p>
+          <p>Click <strong>Generate Access Token</strong>. In Meta's dialog, <strong>tick your Facebook Page and your Instagram account</strong>, or the tool can't find your account ID. The token should start with <code>EAA</code>.</p>
         </li>
         <li>
           <h3>Make it last 60 days</h3>

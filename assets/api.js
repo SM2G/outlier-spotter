@@ -64,20 +64,85 @@ export async function verifyKeys(token, igUserId) {
   return body.username || null;
 }
 
-/** Lists the Instagram professional accounts linked to the token's Facebook Pages. */
-export async function findInstagramAccounts(token) {
-  const body = await graphGet(
-    "me/accounts",
-    { fields: "name,instagram_business_account{id,username}", limit: "100" },
-    token,
-  );
-  return (body.data || [])
+export const REQUIRED_PERMISSIONS = [
+  "instagram_basic", "instagram_manage_insights", "pages_read_engagement", "pages_show_list",
+];
+
+const IG_FIELDS = "name,instagram_business_account{id,username}";
+
+const toAccounts = (pages) =>
+  pages
     .filter((p) => p.instagram_business_account)
     .map((p) => ({
       pageName: p.name,
       id: p.instagram_business_account.id,
       username: p.instagram_business_account.username || null,
     }));
+
+/**
+ * Finds the Instagram professional accounts this token can use.
+ * Looks at the user's Pages first, then at Pages owned by their Business portfolios
+ * (Meta hides those from me/accounts unless business_management is granted).
+ * Returns { accounts, diagnosis }: diagnosis explains an empty result.
+ */
+export async function findInstagramAccounts(token) {
+  if (/^IG/i.test(token)) {
+    throw new GraphError("This is an Instagram Login token.", {
+      hint:
+        "This token starts with “IG”, so it comes from the “Instagram Login” setup. Outlier Spotter needs a token from the " +
+        "Facebook Login setup, which starts with “EAA”. See the Setup guide, step 2.",
+    });
+  }
+
+  const pagesBody = await graphGet("me/accounts", { fields: IG_FIELDS, limit: "100" }, token);
+  const pages = pagesBody.data || [];
+  const found = new Map(toAccounts(pages).map((a) => [a.id, a]));
+
+  // Which permissions were actually granted tells us why nothing came back.
+  let granted = [];
+  try {
+    const perms = await graphGet("me/permissions", {}, token);
+    granted = (perms.data || []).filter((p) => p.status === "granted").map((p) => p.permission);
+  } catch { /* not fatal */ }
+
+  // Pages that belong to a Business portfolio.
+  if (granted.includes("business_management")) {
+    try {
+      const biz = await graphGet(
+        "me/businesses",
+        { fields: `name,owned_pages.limit(100){${IG_FIELDS}},client_pages.limit(100){${IG_FIELDS}}`, limit: "50" },
+        token,
+      );
+      for (const b of biz.data || []) {
+        for (const a of toAccounts([...(b.owned_pages?.data || []), ...(b.client_pages?.data || [])])) found.set(a.id, a);
+      }
+    } catch { /* fall through to the diagnosis */ }
+  }
+
+  const accounts = [...found.values()];
+  if (accounts.length) return { accounts, diagnosis: null };
+
+  const missing = granted.length ? REQUIRED_PERMISSIONS.filter((p) => !granted.includes(p)) : [];
+  let diagnosis;
+  if (missing.length) {
+    diagnosis = `Your token is missing these permissions: ${missing.join(", ")}. Add them in the Graph API Explorer and generate a new token.`;
+  } else if (pages.length) {
+    const names = pages.map((p) => p.name).slice(0, 3).join(", ");
+    const many = pages.length > 1;
+    diagnosis =
+      `The token can see your Page${many ? "s" : ""} (${names}) but no Instagram Business/Creator account is linked to ${many ? "them" : "it"}. ` +
+      "Link your Instagram account to the Page (Page settings → Linked accounts → Instagram), then try again.";
+  } else if (!granted.includes("business_management")) {
+    diagnosis =
+      "The token can't see any Facebook Page. Either your Page wasn't ticked when you generated the token, or it belongs to a " +
+      "Business portfolio. Generate a new token, tick your Page and Instagram account in Meta's dialog, and if your Page is in a " +
+      "Business portfolio also add the business_management permission.";
+  } else {
+    diagnosis =
+      "The token can't see a Page with a linked Instagram account, even through your Business portfolios. Generate a new token and " +
+      "make sure your Page and Instagram account are both ticked in Meta's dialog.";
+  }
+  return { accounts: [], diagnosis };
 }
 
 /**
