@@ -1,0 +1,6 @@
+{
+  "name": "outlier-spotter",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test" }
+}

@@ -1,0 +1,15 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Dependencies
+node_modules/
+
+# Never commit secrets (tokens are entered in the browser, not stored here)
+.env
+.env.*
+*.pem
+*.key
+secrets.*

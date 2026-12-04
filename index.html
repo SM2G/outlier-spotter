@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https: data:; connect-src https://graph.facebook.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Outlier Spotter</title>
+  <meta name="color-scheme" content="dark light">
+  <script src="assets/theme.js"></script>
+  <link rel="preload" href="assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/style.css">
+  <script type="module" src="assets/app.js"></script>
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true"></div>
+  <header class="site-header">
+    <div class="wrap">
+      <div class="brand">
+        <span class="logo" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="5" y="17" width="4" height="9" rx="2"/><rect x="12" y="13" width="4" height="13" rx="2"/><rect x="19" y="15" width="4" height="11" rx="2"/><circle cx="25" cy="7" r="4"/></svg></span>
+        <div>
+        <h1>Outlier Spotter</h1>
+        <p class="tagline">Find the Instagram reels and posts that beat a profile's own average.</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn btn-ghost btn-small guide-btn" data-open-guide aria-label="Setup guide"><span aria-hidden="true">?</span><span class="guide-label">Setup guide</span></button>
+        <button type="button" class="btn btn-ghost btn-small theme-toggle" id="theme-toggle">☀ Light mode</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- 1. Connect -->
+    <section class="card connect" id="connect" aria-labelledby="connect-title">
+      <div class="connected-bar" id="connected-bar">
+        <div class="connected-inner">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span class="connected-text"><span id="connected-text">Connected to Meta</span></span>
+          <button type="button" class="btn btn-ghost btn-small" id="change-keys">Change keys</button>
+        </div>
+      </div>
+      <div class="connect-body" id="connect-body">
+        <div class="connect-inner">
+          <div class="card-head">
+            <h2 id="connect-title"><span class="step">1</span> Connect your Meta access</h2>
+            <span id="connection-badge" class="badge badge-off">Not connected</span>
+          </div>
+
+          <form id="keys-form" autocomplete="off">
+            <div class="field-row">
+              <label class="field">
+                <span>Access token</span>
+                <div class="input-with-button">
+                  <input id="token" type="password" spellcheck="false" placeholder="EAAG…" autocomplete="off">
+                  <button type="button" class="btn btn-ghost" id="toggle-token" aria-pressed="false">Show</button>
+                </div>
+              </label>
+              <label class="field">
+                <span>Your Instagram account ID</span>
+                <div class="input-with-button">
+                  <input id="ig-id" inputmode="numeric" spellcheck="false" placeholder="1784…">
+                  <button type="button" class="btn btn-ghost" id="find-id">Find it for me</button>
+                </div>
+              </label>
+            </div>
+            <div id="account-picker" class="account-picker" hidden></div>
+
+            <label class="check">
+              <input type="checkbox" id="remember">
+              <span>Remember on this device <small>(stored in this browser only; don't tick on a shared computer)</small></span>
+            </label>
+
+            <div class="actions">
+              <button type="submit" class="btn btn-primary" id="save-keys">Save &amp; connect</button>
+              <button type="button" class="btn btn-ghost" id="forget">Forget my keys</button>
+              <p class="status" id="keys-status" role="status"></p>
+            </div>
+          </form>
+
+          <p class="privacy-note">Your token stays in your browser and is sent only to Meta (graph.facebook.com). This site has no server and never sees it.</p>
+
+          <div class="help-row">
+            <button type="button" class="link-btn" data-open-guide>
+              <span class="link-btn-icon" aria-hidden="true">?</span> How do I get an access token and account ID?
+            </button>
+          </div>
+    
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Analyse -->
+    <section class="card" id="analyse" aria-labelledby="analyse-title">
+      <h2 id="analyse-title"><span class="step">2</span> Analyse profiles</h2>
+      <form id="analyse-form">
+        <label class="field">
+          <span>Instagram profiles <small>(usernames or links, separated by commas or new lines)</small></span>
+          <textarea id="profiles" rows="2" spellcheck="false" placeholder="@natgeo, nasa"></textarea>
+        </label>
+        <div class="field-row field-row-compact">
+          <label class="field">
+            <span>Posts per profile</span>
+            <select id="max-posts">
+              <option value="25">Latest 25</option>
+              <option value="50" selected>Latest 50</option>
+              <option value="100">Latest 100</option>
+              <option value="200">Latest 200</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Flag posts above</span>
+            <div class="input-suffix">
+              <input id="threshold" type="number" min="0.5" max="20" step="0.1" value="1">
+              <span>× average</span>
+            </div>
+          </label>
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn btn-primary" id="analyse-btn">Analyse</button>
+          <button type="button" class="btn btn-ghost" id="demo-btn">Try with demo data</button>
+          <p class="status" id="analyse-status" role="status"></p>
+        </div>
+      </form>
+    </section>
+
+    <div id="results" aria-live="polite"></div>
+  </main>
+
+  <footer class="wrap site-footer">
+    <p>Data comes from Meta's official Instagram Graph API. Views are available for reels; likes may be hidden by the owner.</p>
+    <p>Outlier Spotter is an independent tool and isn't affiliated with or endorsed by Meta or Instagram. Instagram and Facebook are trademarks of Meta Platforms, Inc.</p>
+  </footer>
+  <dialog class="guide" id="guide" aria-labelledby="guide-title">
+    <div class="guide-head">
+      <div>
+        <p class="eyebrow">Setup guide · about 15 minutes, free</p>
+        <h2 id="guide-title">Get your Meta access token</h2>
+      </div>
+      <button type="button" class="icon-btn" data-close-guide aria-label="Close">✕</button>
+    </div>
+
+    <div class="guide-body">
+      <div class="guide-callout">
+        <strong>Before you start</strong>
+        <ul>
+          <li>Your Instagram account is a <strong>Business</strong> or <strong>Creator</strong> account <span class="muted">(Instagram → Settings → Account type and tools)</span>.</li>
+          <li>It's linked to a <strong>Facebook Page</strong> you're an admin of.</li>
+        </ul>
+      </div>
+
+      <ol class="guide-steps">
+        <li>
+          <h3>Register as a Meta developer</h3>
+          <p>Sign in with Facebook at <a href="https://developers.facebook.com" target="_blank" rel="noopener">developers.facebook.com</a> and follow <em>Get Started</em>.</p>
+        </li>
+        <li>
+          <h3>Create an app</h3>
+          <p><em>My Apps → Create App.</em> Choose the Instagram use case (or the <strong>Business</strong> type), then the Instagram setup <strong>with Facebook Login</strong>.</p>
+        </li>
+        <li>
+          <h3>Open the Graph API Explorer</h3>
+          <p>Go to the <a href="https://developers.facebook.com/tools/explorer/" target="_blank" rel="noopener">Graph API Explorer</a> and pick your app in the <em>Meta App</em> menu.</p>
+        </li>
+        <li>
+          <h3>Add these permissions</h3>
+          <div class="copy-box">
+            <code id="copy-perms">instagram_basic, instagram_manage_insights, pages_read_engagement, pages_show_list</code>
+            <button type="button" class="btn btn-ghost btn-small" data-copy="copy-perms">Copy</button>
+          </div>
+          <p class="muted">Add <code>ads_read</code> too if your Page is managed in Business Manager.</p>
+        </li>
+        <li>
+          <h3>Generate the token</h3>
+          <p>Click <strong>Generate Access Token</strong> and approve your Page and Instagram account.</p>
+        </li>
+        <li>
+          <h3>Make it last 60 days</h3>
+          <p>Paste it into the <a href="https://developers.facebook.com/tools/debug/accesstoken/" target="_blank" rel="noopener">Access Token Debugger</a>, press <strong>Debug</strong>, then <strong>Extend Access Token</strong>. Without this it expires in an hour or two.</p>
+        </li>
+        <li>
+          <h3>Paste it here</h3>
+          <p>Paste the long-lived token into step 1 and press <strong>Find it for me</strong> to fill in your account ID. Then <strong>Save &amp; connect</strong>.</p>
+        </li>
+      </ol>
+
+      <div class="guide-notes">
+        <p>🔒 Your token stays in this browser and is only sent to Meta. Never share it or paste your App Secret anywhere.</p>
+        <p>Only <strong>Business and Creator</strong> profiles can be analysed. Personal accounts aren't available through Meta's API.</p>
+      </div>
+    </div>
+
+    <div class="guide-foot">
+      <button type="button" class="btn btn-ghost" data-close-guide>Close</button>
+      <button type="button" class="btn btn-primary" id="guide-done">I have my token</button>
+    </div>
+  </dialog>
+</body>
+</html>
