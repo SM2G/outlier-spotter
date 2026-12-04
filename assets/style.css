@@ -106,6 +106,15 @@ h1, h2, h3, .tile-value { font-family: var(--font-display); }
   box-shadow: 0 10px 30px -10px rgba(198, 75, 216, 0.7);
 }
 .logo svg { width: 28px; height: 28px; fill: #fff; }
+/* Logo: bars grow in on load, the dot pops after; bars bounce on hover */
+.logo rect { transform-box: fill-box; transform-origin: 50% 100%; animation: bar-grow 0.7s var(--ease) both; }
+.logo rect:nth-of-type(1) { animation-delay: 0.10s; }
+.logo rect:nth-of-type(2) { animation-delay: 0.22s; }
+.logo rect:nth-of-type(3) { animation-delay: 0.34s; }
+.logo circle { transform-box: fill-box; transform-origin: center; animation: pop 0.5s 0.6s var(--ease) both; }
+.brand:hover .logo rect { animation: bar-bounce 0.6s var(--ease) both; }
+.brand:hover .logo rect:nth-of-type(2) { animation-delay: 0.08s; }
+.brand:hover .logo rect:nth-of-type(3) { animation-delay: 0.16s; }
 .site-header h1 { margin: 0; font-size: 1.85rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; }
 .tagline { margin: 3px 0 0; color: var(--text-secondary); font-size: 0.95rem; }
 .theme-toggle { display: inline-flex; align-items: center; gap: 6px; flex: none; }
@@ -405,6 +414,8 @@ tr.is-outlier td:first-child { box-shadow: inset 3px 0 0 var(--series-2); }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes draw { to { stroke-dashoffset: 0; } }
 @keyframes pop { from { opacity: 0; transform: scale(0); } 70% { transform: scale(1.25); } to { opacity: 1; transform: scale(1); } }
+@keyframes bar-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes bar-bounce { 0%, 100% { transform: scaleY(1); } 40% { transform: scaleY(0.55); } 70% { transform: scaleY(1.12); } }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes pulse { from { transform: scale(1); opacity: 0.7; } to { transform: scale(3); opacity: 0; } }
 @keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
